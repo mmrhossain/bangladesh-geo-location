@@ -86,13 +86,16 @@ export function OverviewView({
 
     const meta = metaState.data;
     const readiness = readinessState.data;
-    const counts = meta?.counts ?? readiness?.snapshot.counts ?? EMPTY_COUNTS;
+    // The readiness endpoint can return an incomplete payload while the API is
+    // starting up. Keep the overview renderable during prerender and recovery.
+    const snapshot = readiness?.snapshot;
+    const counts = meta?.counts ?? snapshot?.counts ?? EMPTY_COUNTS;
     const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
     const isLoading =
         (metaState.loading || readinessState.loading) && total === 0;
     const error = metaState.error ?? readinessState.error;
     const ready =
-        readiness?.status === "ready" && readiness.snapshot.ready === true;
+        readiness?.status === "ready" && snapshot?.ready === true;
 
     const refreshAll = () => {
         metaState.reload();
@@ -204,14 +207,14 @@ export function OverviewView({
                             label="Snapshot loaded"
                             value={
                                 readiness
-                                    ? readiness.snapshot.ready
+                                    ? snapshot?.ready
                                         ? "Yes"
                                         : "No"
                                     : "Unknown"
                             }
                             tone={
                                 readiness
-                                    ? readiness.snapshot.ready
+                                    ? snapshot?.ready
                                         ? "success"
                                         : "warning"
                                     : "neutral"
@@ -224,12 +227,12 @@ export function OverviewView({
                         <HealthRow
                             label="Snapshot version"
                             value={
-                                readiness?.snapshot.datasetVersion ?? "Unknown"
+                                snapshot?.datasetVersion ?? "Unknown"
                             }
                         />
                         <HealthRow
                             label="Loaded at"
-                            value={formatDateTime(readiness?.snapshot.loadedAt)}
+                            value={formatDateTime(snapshot?.loadedAt)}
                         />
                     </div>
                 </Panel>
